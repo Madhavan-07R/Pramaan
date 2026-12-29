@@ -1,6 +1,6 @@
 @echo off
-cd /d D:\PRAMAAN1
-call venv\Scripts\activate.bat
+cd /d D:\PRAMAAN1\backend
+call ..\venv\Scripts\activate.bat
 if not exist logs mkdir logs
 
 python fetch_mail.py >> logs\scheduler.log 2>&1
