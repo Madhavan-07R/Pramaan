@@ -191,9 +191,11 @@ function Stat({ value, label, cls = '' }) {
   )
 }
 
-function StatCard({ icon, tone, value, label }) {
+function StatCard({ icon, tone, value, label, onClick, active }) {
   return (
-    <div className="stat-card">
+    <div className="stat-card" role="button" tabIndex={0} onClick={onClick}
+      onKeyDown={(e) => e.key === 'Enter' && onClick()}
+      style={{ cursor: 'pointer', borderColor: active ? '#5FD34A' : undefined }}>
       <div className={`stat-icon ${tone}`}>
         <Icon name={icon} size={26} />
       </div>
@@ -362,8 +364,18 @@ function Login({ onLogin }) {
 /* ---------- Pages ---------- */
 function Overview() {
   const dash = useApi('/api/dashboard')
+  const all = useApi('/api/invoices')
+  const [pick, setPick] = useState('')
+  const toggle = (name) => setPick(pick === name ? '' : name)
   const queue = useApi('/api/finance-queue')
   const d = dash.data
+  const only = (status) => all.data && all.data.filter((r) => r.status === status)
+  const lists = {
+    all: ['Total invoices', all.data],
+    waiting: ['Awaiting Finance approval', queue.data],
+    review: ['Needs review', only('review')],
+    clean: ['Clean invoices', only('clean')],
+  }
   const bars = [
     ['clean', 'Clean', '#5cd84a'],
     ['review', 'Needs review', '#f0b44c'],
@@ -383,6 +395,7 @@ function Overview() {
           className="btn"
           onClick={() => {
             dash.reload()
+            all.reload()
             queue.reload()
           }}
         >
@@ -393,16 +406,27 @@ function Overview() {
       {d && (
         <>
           <div className="stat-cards">
-            <StatCard icon="file" tone="green" value={d.processed} label="Total invoices" />
+            <StatCard icon="file" tone="green" value={d.processed} label="Total invoices" active={pick === 'all'} onClick={() => toggle('all')} />
             <StatCard
               icon="clock"
               tone="amber"
               value={queue.data ? queue.data.length : '—'}
-              label="Awaiting Finance approval"
+              label="Awaiting Finance approval" active={pick === 'waiting'} onClick={() => toggle('waiting')}
             />
-            <StatCard icon="alert" tone="violet" value={d.counts.review} label="Needs review" />
-            <StatCard icon="check" tone="blue" value={d.counts.clean} label="Clean invoices" />
+            <StatCard icon="alert" tone="violet" value={d.counts.review} label="Needs review" active={pick === 'review'} onClick={() => toggle('review')} />
+            <StatCard icon="check" tone="blue" value={d.counts.clean} label="Clean invoices" active={pick === 'clean'} onClick={() => toggle('clean')} />
           </div>
+
+          {pick && (
+            <section className="card">
+              <h2>{lists[pick][0]}</h2>
+              {lists[pick][1] ? (
+                <InvoiceTable rows={lists[pick][1]} empty="Nothing to show." />
+              ) : (
+                <Notice loading={!all.error && !queue.error} error={all.error || queue.error} />
+              )}
+            </section>
+          )}
 
           <div className="two-col">
             <section className="card">
